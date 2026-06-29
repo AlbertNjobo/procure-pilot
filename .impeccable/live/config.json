@@ -1,0 +1,7 @@
+{
+  "framework": "next-app-router",
+  "files": ["app/layout.tsx", "app/(app)/layout.tsx"],
+  "insertBefore": "</head>",
+  "commentSyntax": "{/* impeccable */}",
+  "cspChecked": true
+}
