@@ -1,12 +1,12 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Compass, LogOut, Shield } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/components/auth-provider"
+import { useViewRole } from "@/components/view-role-provider"
 import type { Role } from "@/lib/auth"
 
 const nav = [
@@ -25,24 +25,10 @@ const viewModes: { value: Role; label: string }[] = [
 
 export function MobileNav() {
   const pathname = usePathname()
-  const { profile, signOut } = useAuth()
-  const role = (profile?.role || "requester") as Role
-  const isAdmin = role === "admin"
+  const { signOut } = useAuth()
+  const { role: activeRole, viewMode, isAdmin, setViewMode } = useViewRole()
 
-  const [viewMode, setViewMode] = useState<Role>("requester")
-
-  useEffect(() => {
-    const saved = localStorage.getItem("procurepilot-view") as Role
-    if (saved) setViewMode(saved)
-  }, [])
-
-  const activeRole = isAdmin ? viewMode : role
   const filteredNav = nav.filter((item) => item.roles.includes(activeRole))
-
-  function switchView(mode: Role) {
-    setViewMode(mode)
-    localStorage.setItem("procurepilot-view", mode)
-  }
 
   return (
     <header className="sticky top-0 z-20 border-b bg-sidebar text-sidebar-foreground md:hidden">
@@ -60,7 +46,7 @@ export function MobileNav() {
               {viewModes.map((m) => (
                 <button
                   key={m.value}
-                  onClick={() => switchView(m.value)}
+                  onClick={() => setViewMode(m.value)}
                   className={cn(
                     "rounded-md px-2 py-1 text-xs font-medium transition-colors",
                     activeRole === m.value

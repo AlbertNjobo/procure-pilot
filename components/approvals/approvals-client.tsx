@@ -22,6 +22,7 @@ import { currency } from "@/lib/format"
 import { canApprove, canRunAgent, canDownloadPO } from "@/lib/auth"
 import type { Role } from "@/lib/auth"
 import { useAuth } from "@/components/auth-provider"
+import { useViewRole } from "@/components/view-role-provider"
 
 interface Request {
   id: string
@@ -63,12 +64,13 @@ export function ApprovalsClient() {
   const [loading, setLoading] = useState(true)
   const [orchestrating, setOrchestrating] = useState(false)
   const { profile } = useAuth()
-  const role = (profile?.role || "requester") as Role
+  const { role: effectiveRole } = useViewRole()
+  const role = effectiveRole
 
   useEffect(() => {
     if (!profile) return
-    const statusFilter = role === "finance" ? "Evaluated" : "Pending Approval"
-    fetch(`/api/requests?status=${statusFilter}`)
+    const statusFilter = effectiveRole === "finance" ? "Evaluated" : "Pending Approval"
+    fetch(`/api/requests?status=${encodeURIComponent(statusFilter)}`)
       .then((r) => r.json())
       .then(async (pending: Request[]) => {
         const withQuotes = await Promise.all(
@@ -81,7 +83,7 @@ export function ApprovalsClient() {
         setLoading(false)
       })
       .catch(() => setLoading(false))
-  }, [profile])
+  }, [profile, effectiveRole])
 
   async function approve(id: string) {
     const res = await fetch(`/api/requests/${id}/approve`, { method: "POST" })
@@ -105,6 +107,17 @@ export function ApprovalsClient() {
       toast.success("Changes requested", { description: id })
       setRequests((prev) => prev.filter((r) => r.id !== id))
       setSelected(null)
+    }
+  }
+
+  async function financeApprove(id: string) {
+    const res = await fetch(`/api/requests/${id}/finance-approve`, { method: "POST" })
+    if (res.ok) {
+      toast.success("Finance approved", { description: id })
+      window.location.reload()
+    } else {
+      const err = await res.json()
+      toast.error(err.error || "Failed to finance approve")
     }
   }
 
@@ -267,6 +280,7 @@ export function ApprovalsClient() {
         onClose={() => setSelected(null)}
         onApprove={approve}
         onReject={reject}
+        onFinanceApprove={financeApprove}
         onOrchestrate={orchestrate}
         orchestrating={orchestrating}
       />
@@ -280,6 +294,7 @@ function DetailPanel({
   onClose,
   onApprove,
   onReject,
+  onFinanceApprove,
   onOrchestrate,
   orchestrating,
 }: {
@@ -288,6 +303,7 @@ function DetailPanel({
   onClose: () => void
   onApprove: (id: string) => void
   onReject: (id: string) => void
+  onFinanceApprove: (id: string) => void
   onOrchestrate: (id: string) => void
   orchestrating: boolean
 }) {
@@ -429,7 +445,15 @@ function DetailPanel({
             </div>
 
             <div className="flex gap-3 border-t px-6 py-4">
-              {["Evaluated", "Finance Approved", "PO Issued"].includes(request.status) ? (
+              {request.status === "Evaluated" && role === "finance" ? (
+                <Button
+                  className="flex-1 bg-emerald-600 text-white hover:bg-emerald-700"
+                  onClick={() => onFinanceApprove(request.id)}
+                >
+                  <Check className="size-4" />
+                  Finance Approve
+                </Button>
+              ) : ["Evaluated", "Finance Approved", "PO Issued"].includes(request.status) ? (
                 canDownloadPO(role) ? (
                   <>
                     <Button

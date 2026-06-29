@@ -22,3 +22,22 @@ data/
 
 # Impeccable
 .impeccable/
+
+# Agent/editor config directories
+.agents/
+.claude/
+.crush/
+.factory/
+.inferencesh/
+.junie/
+.kimchi/
+.kiro/
+.pi/
+.qwen/
+.vibe/
+
+# Build output
+output/
+
+# Temp files
+tmp/

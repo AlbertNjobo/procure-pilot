@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import { AuthProvider } from '@/components/auth-provider'
+import { ViewRoleProvider } from '@/components/view-role-provider'
 import './globals.css'
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] })
@@ -61,7 +62,7 @@ export default function RootLayout({
           Skip to content
         </a>
         <AuthProvider>
-          {children}
+          <ViewRoleProvider>{children}</ViewRoleProvider>
         </AuthProvider>
         <Toaster position="top-center" />
         {process.env.NODE_ENV === 'production' && <Analytics />}

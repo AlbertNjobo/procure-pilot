@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -19,6 +18,7 @@ import { cn } from "@/lib/utils"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/components/auth-provider"
+import { useViewRole } from "@/components/view-role-provider"
 import { NotificationsBell } from "@/components/notifications"
 import type { Role } from "@/lib/auth"
 
@@ -41,24 +41,10 @@ const viewModes: { value: Role; label: string; desc: string }[] = [
 export function AppSidebar() {
   const pathname = usePathname()
   const { profile, signOut } = useAuth()
-  const role = (profile?.role || "requester") as Role
-  const isAdmin = role === "admin"
+  const { role: activeRole, viewMode, isAdmin, setViewMode } = useViewRole()
   const initials = profile?.full_name?.split(" ").map((n) => n[0]).join("").slice(0, 2) || "U"
 
-  // For admin, use localStorage view mode; for others, use their actual role
-  const [viewMode, setViewMode] = useState<Role>(
-    typeof window !== "undefined"
-      ? (localStorage.getItem("procurepilot-view") as Role) || "requester"
-      : "requester"
-  )
-
-  const activeRole = isAdmin ? viewMode : role
   const filteredNav = nav.filter((item) => item.roles.includes(activeRole))
-
-  function switchView(mode: Role) {
-    setViewMode(mode)
-    localStorage.setItem("procurepilot-view", mode)
-  }
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
@@ -87,7 +73,7 @@ export function AppSidebar() {
               {viewModes.map((m) => (
                 <button
                   key={m.value}
-                  onClick={() => switchView(m.value)}
+                  onClick={() => setViewMode(m.value)}
                   className={cn(
                     "flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
                     activeRole === m.value
@@ -132,7 +118,7 @@ export function AppSidebar() {
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-sm font-medium text-white">{profile?.full_name || "User"}</p>
             <p className="truncate text-xs text-sidebar-foreground/70">
-              {profile?.department} &middot; <span className="capitalize">{isAdmin ? `Admin · ${viewMode}` : role}</span>
+              {profile?.department} &middot; <span className="capitalize">{isAdmin ? `Admin · ${viewMode}` : activeRole}</span>
             </p>
           </div>
         </div>
